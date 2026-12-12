@@ -20,7 +20,6 @@ Key points from the paper:
 ```
 bathdnn25/                            Small Python package shared by the notebooks
   io.py                               Read GMT NetCDF grids, load/save the workspace, write the output grid
-  model.py                            The BathDNN25 network, training callbacks
   evaluation.py                       De-normalising, gridding, masking, residual statistics and metrics
 matlab/                               Filtering of gravity/VGG/deflection and bathymetry grids
   filter_gravity_vgg.m                Driver: band-pass + downward continuation, low-pass grids
@@ -56,7 +55,7 @@ The training notebooks (02 to 06) were run on Google Colab with an A100 GPU. Dat
 
 ## Model
 
-The network (`bathdnn25.build_bathdnn25`, trained in `02_train_bathdnn25.ipynb`) is a Keras `Sequential` model:
+The network, defined layer by layer in `create_model()` in `02_train_bathdnn25.ipynb`, is a Keras `Sequential` model:
 
 | Block | Units | Dropout | L2 |
 |---|---|---|---|
