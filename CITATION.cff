@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below."
+title: "BathDNN25: global bathymetry from SWOT altimetry with deep neural networks"
+authors:
+  - family-names: Salajegheh
+    given-names: Farshad
+repository-code: "https://github.com/farshad1833/BATHDNN25"
+preferred-citation:
+  type: article
+  title: "SWOT Global Bathymetry Modeling Using Deep Neural Networks Trained on Multiple Geophysical Features"
+  authors:
+    - family-names: Salajegheh
+      given-names: Farshad
+    - family-names: Deng
+      given-names: Xiaoli
+    - family-names: Andersen
+      given-names: Ole Baltazar
+    - family-names: Coleman
+      given-names: Richard
+    - family-names: Khaki
+      given-names: Mehdi
+  journal: "Earth and Space Science"
+  volume: 12
+  issue: 11
+  start: e2025EA004545
+  year: 2025
+  doi: "10.1029/2025EA004545"

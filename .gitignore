@@ -1,0 +1,23 @@
+# Data, models and outputs (too large for git; see README)
+data/
+*.pkl
+*.keras
+*.h5
+*.nc
+*.grd
+*.xyz
+*.txt
+!requirements.txt
+plots_shap_domains_pro/
+*.png
+*.jpg
+*.pdf
+*.ai
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
