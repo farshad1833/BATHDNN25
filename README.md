@@ -23,7 +23,8 @@ notebooks/
   05_shap_regional_sensitivity.ipynb  Regional SHAP feature importance (15 regions, 14 in the paper)
   06_plot_feature_importance.ipynb    Publication bar charts of regional importance
   legacy/
-    00_prototype_5_features.ipynb     First 5-feature prototype (Dec 2024), for reference only
+    00_prototype_5_features.ipynb     First 5-feature prototype (Dec 2024, Colab), for reference only
+    00_prototype_5_features_local.ipynb  Same prototype, local-machine version with GMT gridding and comparison maps
     02_train_12_features_variant.ipynb  Earlier 12-feature training run, for reference only
 results/
   combined_importance.csv             Regional SHAP importance table produced by notebook 05
