@@ -26,16 +26,19 @@ lat_max = lat_min + floor((lat_max - lat_min) / lat_spacing) * lat_spacing;
 range_str = sprintf('%f/%f/%f/%f', lon_min, lon_max, lat_min, lat_max);
 spacing_str = sprintf('%f/%f', lon_spacing, lat_spacing);
 
-% Construct and execute the grdlandmask command
+% Build the grdlandmask command that creates Water_mask.nc (needs GMT).
+% The mask only has to be made once; set make_water_mask = true to (re)create it.
+make_water_mask = false;
 command = ['grdlandmask -R', range_str, ' -I', spacing_str, ' -N1/0 -Df -A1 -GWater_mask.nc=nb -V'];
-%status = system(command);
+if make_water_mask
+    status = system(command);
+    if status == 0
+        disp('Water_mask.nc generated successfully.');
+    else
+        disp('Error generating Water_mask.nc.');
+    end
+end
 
-% Check if the output file was generated
-% if status == 0
-%     disp('Water_mask.nc generated successfully.');
-% else
-%     disp('Error generating Water_mask.nc.');
-% end
 %%
 % Ensure longitude and latitude are row vectors
 lon_1 = lon_1(:)'; % Convert to row vector
@@ -79,7 +82,6 @@ for i = 1:n_batches
     disp(size(GG_data_sub));
     disp(size(GG_data));
 
-
     % Check if xx_sub, yy_sub, and dd_sub form a regular grid
     isRegularX = all(abs(diff(unique(xx_sub(:))) - mean(diff(unique(xx_sub(:))))) < 1e-6);
     isRegularY = all(abs(diff(unique(yy_sub(:))) - mean(diff(unique(yy_sub(:))))) < 1e-6);
@@ -103,16 +105,12 @@ for i = 1:n_batches
             Y(start_idx:end_idx, :), X(start_idx:end_idx, :), -BB0_sub, 'linear');
     end
 
-
     % Perform 3D interpolation
-
-    % interpolated_data_sub = interp3(yy_sub, xx_sub, dd_sub, GG_data_sub, Y(start_idx:end_idx, :), X(start_idx:end_idx, :), -BB0_sub, 'linear');
 
     % Store the results
     interpolated_data(start_idx:end_idx, :) = interpolated_data_sub;
 end
 end
-
 
 %%
 function [lon, lat, z] = read_nc_file(filename)

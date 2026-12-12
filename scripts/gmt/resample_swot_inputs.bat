@@ -1,40 +1,14 @@
 @echo off
-REM Batch file to resample NetCDF grid using GMT
+REM Resample the SWOT-derived input grids (VGG, east and north slope) to a
+REM global 1-arc-minute geographic grid with GMT grdsample.
+REM Each <name>.grd in this folder is written to <name>.nc.
 
-REM Define input and output file names
-set INPUT=vgg_swot_2025.grd
-set OUTPUT=vgg_swot_2025.nc
-
-REM Define resolution and region
 set RES=1m
 set REGION=-180/180/-80/80
 
-REM Run GMT grdsample with -fg for geographic coordinates
-gmt grdsample %INPUT% -G%OUTPUT% -I%RES% -R%REGION% -fg
-echo Resampling complete. Output saved to %OUTPUT%
-
-
-REM Define input and output file names
-set INPUT=east_swot_2025.grd
-set OUTPUT=east_swot_2025.nc
-
-
-
-REM Run GMT grdsample with -fg for geographic coordinates
-gmt grdsample %INPUT% -G%OUTPUT% -I%RES% -R%REGION% -fg
-echo Resampling complete. Output saved to %OUTPUT%
-
-
-REM Define input and output file names
-set INPUT=north_swot_2025.grd
-set OUTPUT=north_swot_2025.nc
-
-
-
-REM Run GMT grdsample with -fg for geographic coordinates
-gmt grdsample %INPUT% -G%OUTPUT% -I%RES% -R%REGION% -fg
-echo Resampling complete. Output saved to %OUTPUT%
-
-
+for %%N in (vgg_swot_2025 east_swot_2025 north_swot_2025) do (
+    gmt grdsample %%N.grd -G%%N.nc -I%RES% -R%REGION% -fg
+    echo Resampling complete. Output saved to %%N.nc
+)
 
 pause

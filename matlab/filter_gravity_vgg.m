@@ -82,8 +82,6 @@ overlap = 2; % Specifies the degree of overlap between consecutive latitude chun
      LowPass_B_W1 = cell2mat(low_B_w1);
      clear low_B_w1
 
-
-
 %%
     band_VGG_w1w2_dow = Filter_Bath_Grav_split(1, file_vgg, 'GRAV', filter, A, split, overlap, 1, depth_downward);
     band_w1w2_dow_3d_VGG = cell2mat(reshape(band_VGG_w1w2_dow, 1, 1, []));
@@ -180,11 +178,6 @@ varName3 = strrep(varName2, '_Down_', '_Downwarded_');
 displayName = strrep(varName3, '_', ' ');
 ylabel(h, yLabelText) % Assign ylabel dynamically
 title(gca, sprintf(displayName), 'FontSize', 20, 'FontName', 'Cambria Math', 'FontWeight', 'bold')
-cu =pwd;
-cd (folder)
- % exportgraphics(f,[varName,'.jpg'],'ContentType','image','Resolution',300);hold off;
- % close(f);
- cd(cu)
 end
 
 %%
@@ -281,7 +274,6 @@ netcdf.close(ncid);
 fprintf('Saved grid to %s\n', filename);
 cd (cu)
 end
-
 
 %%
 function [lon, lat, z] = read_nc_file(filename)

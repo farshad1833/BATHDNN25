@@ -10,13 +10,14 @@ function filtered_Gravity_bathymetry = Filter_Bath_Grav_split(mode, file, type, 
 %   type: Data type ('BATH' for bathymetry, 'GRAV' for gravity).
 %   filter: Filter parameters (e.g., cut-off wavelengths).
 %   A: Scaling factor for W2 filter.
+%   split_size: Latitude span (degrees) of each processing section.
+%   overlap: Overlap (degrees) between adjacent sections.
 %   down: If 1, performs downward continuation using depth vector dd.
 %   dd: Depth vector for downward continuation (if down == 1).
 % NOTES:
 
 % Dividing the study area into smaller latitude-based sections with a 5° overlap
 % between adjacent sections to minimize latitude-dependent biases in data processing.
-% This function applies various filters to gravity or bathymetry data.
 %% Filter Modes Description
 % Mode 1  : W1*W2 filter with flex_response wavelength (135km), Smith & Sandwell (1994)
 % Mode 2  : Gaussian filter with specified cut-off wavelength
@@ -27,12 +28,10 @@ function filtered_Gravity_bathymetry = Filter_Bath_Grav_split(mode, file, type, 
 % Mode 21 : High-pass filter for input GRID [1-W2]
 % Mode 23 : Cosine tapered High-pass filter 
 
-
 % Validate inputs
 if down == 1 && nargin < 9
     error('Depth vector "dd" must be provided when down == 1.');
 end
-
 
 format long;
 
@@ -44,10 +43,6 @@ crust = 7; % Normal ocean crust thickness in km
 disp('-------------------------------------------------------------');
 disp(['** Filtering in process **', ' mode = ', num2str(mode)]);
 disp(['** NC file = ', file]);
-
-if down == 1 && nargin < 7
-    error('Depth vector "dd" must be provided when down == 1.');
-end
 
 % Default depth if downward continuation is not applied
 if down == 0
@@ -65,8 +60,6 @@ end
 
 % Load NetCDF data
 [lon_1, lat_1, data] = read_nc_file(file);
-
-
 
 % Optionally split the area
 if split_size > 0
@@ -120,7 +113,6 @@ for band = 1:size(lat_ranges, 1)
     % Extend edges of the data grid for this band
     [gravityMatrixPadded, rowStart, rowEnd, colStart, colEnd] = ExtendEdges(data_subset, 'extendedge', 'cosine', 0.2);
 
-
         % Compute Earth's radius and spacing
         delx = mean(diff(lon_1)); % Longitude spacing in degrees
         dely = mean(diff(lat_subset)); % Latitude spacing in degrees
@@ -166,7 +158,6 @@ for band = 1:size(lat_ranges, 1)
             WWcos(radius > hp) = 0.5 * (1 + cos(pi * (radius(radius > hp) - hp) / (hc - hp)));
             WWcos(radius > hc) = 0.0;
         end
-
 
         % Determine the applied filter based on the mode
         switch mode
@@ -218,19 +209,13 @@ for band = 1:size(lat_ranges, 1)
             filtered_result(lat_mask_full, :), ...
             filtered_band(rowStart:rowEnd, colStart:colEnd)), 3);
 
-
     end
-
-
-
-
 
     filtered_Gravity_bathymetry{jj} = filtered_result;
     
 end
 
 end
-
 
 %%
 function [lon, lat, z] = read_nc_file(filename)
@@ -378,6 +363,4 @@ function [AA, rowStart, rowEnd, colStart, colEnd] = ExtendEdges(BB, flag, taperT
         end
     end
 end
-
-
 

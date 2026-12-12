@@ -18,13 +18,18 @@ Key points from the paper:
 ## Repository layout
 
 ```
+bathdnn25/                            Small Python package shared by the notebooks
+  io.py                               Read GMT NetCDF grids, load/save the workspace, write the output grid
+  model.py                            The BathDNN25 network, training callbacks
+  evaluation.py                       De-normalising, gridding, masking, residual statistics and metrics
 matlab/                               Filtering of gravity/VGG/deflection and bathymetry grids
   filter_gravity_vgg.m                Driver: band-pass + downward continuation, low-pass grids
   Filter_Bath_Grav_split.m            Filters (Smith & Sandwell 1994 W1*W2, cosine tapered, low/high-pass) in latitude strips
   Downward_interpolation.m            Interpolates downward-continued gravity to the low-pass bathymetry level
 notebooks/
   01_data_preparation.ipynb           Build the training workspace (features, masks, normalisation, train/test split, seamounts)
-  02_train_bathdnn25.ipynb            Train the DNN, predict the global grid, write NetCDF, test-set metrics
+  02_train_bathdnn25.ipynb            Train the DNN (optionally dropping inputs for ablation), then fine-tune
+  03_predict_and_evaluate.ipynb       Predict the global grid, write NetCDF, test-set statistics and figures
   04_hyperparameter_tuning.ipynb      Keras Tuner hyperparameter search
   05_shap_regional_sensitivity.ipynb  Regional SHAP feature importance (15 regions, 14 in the paper)
   06_plot_feature_importance.ipynb    Publication bar charts of regional importance
@@ -37,20 +42,21 @@ results/
   combined_importance.csv             Regional SHAP importance table produced by notebook 05
 ```
 
-The training notebooks (02, 05, 06) were run on Google Colab with an A100 GPU. Data preparation, analysis and plotting were run locally with paths relative to a project data folder.
+The training notebooks (02 to 06) were run on Google Colab with an A100 GPU. Data preparation, analysis and plotting were run locally with paths relative to a project data folder.
 
 ## Workflow
 
 1. **Inputs.** Convert the SWOT gravity products and ship bathymetry to 1-arc-minute NetCDF (`scripts/gmt/convert_img_to_nc.*`, `resample_swot_inputs.bat`).
 2. **Filtering.** Make the band-pass (downward-continued) and low-pass versions of the gravity, VGG and deflection grids, and the low-pass bathymetry, by running `matlab/filter_gravity_vgg.m`. This needs [m_map](https://www.eoas.ubc.ca/~rich/map.html) and GMT 6 on the MATLAB path.
 3. **Workspace.** Build the workspace with `notebooks/01_data_preparation.ipynb`.
-4. **Training and prediction.** Train the DNN and predict the global grid with `notebooks/02_train_bathdnn25.ipynb`. `04_hyperparameter_tuning.ipynb` documents the hyperparameter search.
-5. **Interpretation.** Compute regional SHAP importance with `notebooks/05_shap_regional_sensitivity.ipynb`, then plot it with `06_plot_feature_importance.ipynb`.
-6. **Validation and figures.** Use the notebooks in `analysis/` and `plotting/`.
+4. **Training.** Train the DNN with `notebooks/02_train_bathdnn25.ipynb`. `04_hyperparameter_tuning.ipynb` documents the hyperparameter search.
+5. **Prediction.** Predict the global grid and evaluate it on the test set with `notebooks/03_predict_and_evaluate.ipynb`.
+6. **Interpretation.** Compute regional SHAP importance with `notebooks/05_shap_regional_sensitivity.ipynb`, then plot it with `06_plot_feature_importance.ipynb`.
+7. **Validation and figures.** Use the notebooks in `analysis/` and `plotting/`.
 
 ## Model
 
-The network trained in `02_train_bathdnn25.ipynb` is a Keras `Sequential` model:
+The network (`bathdnn25.build_bathdnn25`, trained in `02_train_bathdnn25.ipynb`) is a Keras `Sequential` model:
 
 | Block | Units | Dropout | L2 |
 |---|---|---|---|
@@ -71,7 +77,7 @@ The model is trained with these settings:
 
 Inputs and depths are standardised (z-scores). Predictions are converted back to metres and masked to ocean nodes with depths between -12,000 m and 0 m.
 
-As committed, notebook 02 drops input column 7 (low-pass filtered bathymetry). This is the ablation configuration that notebook 05 analyses. Comment out the three `np.delete` lines to train on all inputs.
+Notebook 02 has a `DROP_FEATURES` setting. As committed it is `[7]`, which drops the low-pass filtered bathymetry: this is the ablation configuration that notebooks 03 and 05 use. Set it to `[]` to train on all inputs. After the first run the model is fine-tuned with a learning rate of 1e-5 (`FINE_TUNE = True`).
 
 ## Input data
 
@@ -104,15 +110,17 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-A GPU with plenty of memory is strongly recommended: the full model was trained on an NVIDIA A100 with a high-RAM Colab runtime. PyGMT (only needed for the maps in the legacy prototype) also needs GMT 6 installed, for example with `conda install -c conda-forge pygmt`.
+A GPU with plenty of memory is strongly recommended: the full model was trained on an NVIDIA A100 with a high-RAM Colab runtime. PyGMT and the GMT command-line calls (data preparation, validation and the maps in `plotting/`) need GMT 6 installed, for example with `conda install -c conda-forge pygmt`.
 
 ## Usage
 
 1. Put the input workspace and grids in a data folder.
-2. In each notebook, set `DATA_DIR` in the first code cell. In the Colab notebooks (02, 05, 06 and the legacy prototypes) it defaults to `/content/drive/MyDrive/BathDNN25` after mounting Google Drive, and otherwise to `./data`. In the local notebooks it defaults to the current folder. In both cases you can override it with the `BATHDNN25_DATA_DIR` environment variable.
-3. Run the notebooks in order:
+2. The notebooks import the `bathdnn25` package from the repository root. Run them from inside the cloned repository; on Colab, clone the repository to `/content/BATHDNN25` first (`!git clone https://github.com/farshad1833/BATHDNN25.git /content/BATHDNN25`).
+3. In each notebook, set `DATA_DIR` in the first code cell. In the Colab notebooks (02 to 06 and the legacy prototypes) it defaults to `/content/drive/MyDrive/BathDNN25` after mounting Google Drive, and otherwise to `./data`. In the local notebooks it defaults to the current folder. In both cases you can override it with the `BATHDNN25_DATA_DIR` environment variable.
+4. Run the notebooks in order:
    - `01_data_preparation.ipynb` writes the workspace pickle. It expects the filtered grids in `biao_cleared_data/` and needs GMT for `grdlandmask` and `grdtrack`.
-   - `02_train_bathdnn25.ipynb` trains the model. It writes `bathymetry_model_*.keras`, the training history (`.pkl`) and the predicted grid (`*.nc`), and prints residual statistics and R² on the test set.
+   - `02_train_bathdnn25.ipynb` trains the model and writes `bathymetry_model_*.keras` and the training history (`.pkl`).
+   - `03_predict_and_evaluate.ipynb` writes the predicted grid (`bathymetry_model_*.nc`), prints residual statistics, R², MSE and MAE on the test set, and plots the residual histogram, predicted against observed depth and the loss curves.
    - `05_shap_regional_sensitivity.ipynb` writes `<region>_importance.csv`, `bar_<region>.png` and `combined_importance.csv`.
    - `06_plot_feature_importance.ipynb` writes the per-region figures to `plots_shap_domains_pro/`.
 
